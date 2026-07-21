@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFFBF2">
+<title>ひらがな つみき</title>
+<style>
+  :root{ --bg:#FFFBF2; --ink:#3B302A; --mute:#9A8C80; --line:#E7DFD3; --card:#fff; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Hiragino Maru Gothic ProN','ヒラギノ丸ゴ ProN','Yu Gothic','M PLUS Rounded 1c',sans-serif;
+  }
+  .wrap{ max-width:900px; margin:0 auto; padding:20px 16px 64px; }
+  h1{ font-size:26px; font-weight:800; margin:0; letter-spacing:.04em; }
+  .sub{ font-size:12px; color:var(--mute); }
+  .head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
+  .rows{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 6px; }
+  .row{
+    width:62px; height:62px; border-radius:16px; cursor:pointer; font:inherit;
+    border:3px solid var(--line); background:#fff; color:#C4B8AA;
+    font-size:26px; font-weight:800; box-shadow:0 3px 0 #EDE5D9; transition:all .12s ease;
+  }
+  .row small{ display:block; font-size:10px; font-weight:600; opacity:.85; }
+  .mini{ border:2px solid var(--line); background:#fff; border-radius:999px;
+    padding:6px 14px; font-size:13px; cursor:pointer; color:#7A6E63; font:inherit; }
+  .minis{ display:flex; gap:12px; flex-wrap:wrap; margin:10px 0 18px; }
+  .modes{ display:flex; gap:8px; margin-bottom:12px; }
+  .mode{ flex:1; padding:12px 0; border-radius:14px; cursor:pointer; border:none;
+    font:inherit; font-size:18px; font-weight:800; background:#F1E9DC; color:#A2958A; }
+  .mode.on{ background:var(--ink); color:var(--bg); }
+  details{ margin-bottom:18px; }
+  summary{ cursor:pointer; font-size:13px; color:#8A7C70; }
+  .opts{ display:flex; flex-wrap:wrap; gap:16px; padding:10px 2px 0; font-size:13px; color:#6E6156; }
+  .opts label{ display:flex; align-items:center; gap:6px; cursor:pointer; }
+  .count{ font-size:13px; color:var(--mute); margin-bottom:10px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .card{ background:var(--card); border:2px solid #EFE6D8; border-radius:20px;
+    box-shadow:0 4px 0 #EFE6D8; padding:16px 10px 14px; cursor:pointer; font:inherit;
+    animation:pop .3s ease both; transition:transform .15s ease; }
+  .card.say{ transform:scale(1.05); }
+  .emoji{ font-size:40px; line-height:1.1; }
+  .kana{ display:flex; flex-wrap:wrap; justify-content:center; gap:3px; margin-top:10px; }
+  .kana span{ display:inline-flex; align-items:center; justify-content:center;
+    width:28px; height:30px; border-radius:7px; color:#fff; font-size:19px; font-weight:800; }
+  .empty{ border:2px dashed #E2D8C8; border-radius:20px; padding:48px 20px;
+    text-align:center; color:#A2958A; font-size:16px; background:#FFFDF8; }
+  @keyframes pop{ from{opacity:0; transform:translateY(8px) scale(.94)} to{opacity:1; transform:none} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important} }
+  button:focus-visible{ outline:3px solid var(--ink); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>ひらがな つみき</h1>
+    <span class="sub">えらんだ ぎょうだけで つくれる ことば</span>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="minis">
+    <button class="mini" id="allBtn">ぜんぶ えらぶ</button>
+    <button class="mini" id="noneBtn">ぜんぶ けす</button>
+  </div>
+
+  <div class="modes">
+    <button class="mode on" data-mode="word">ことば</button>
+    <button class="mode" data-mode="sentence">ぶんしょう</button>
+  </div>
+
+  <details>
+    <summary>おとなの せってい</summary>
+    <div class="opts">
+      <label><input type="checkbox" id="dakuten" checked> 濁点・半濁点をふくむ(が・ば・ぱ)</label>
+      <label><input type="checkbox" id="youon"> 小さい字をふくむ(ゃ・ゅ・ょ・っ)</label>
+      <label id="partWrap" hidden><input type="checkbox" id="particles" checked> 助詞は行を問わず使う(が・を・は・に)</label>
+    </div>
+  </details>
+
+  <div id="out"></div>
+</div>
+
+<script>
+const ROWS = [
+  { id:"a",  label:"あ", kana:["あ","い","う","え","お"], color:"#FF6B6B" },
+  { id:"ka", label:"か", kana:["か","き","く","け","こ"], color:"#FF9F45" },
+  { id:"sa", label:"さ", kana:["さ","し","す","せ","そ"], color:"#EFC031" },
+  { id:"ta", label:"た", kana:["た","ち","つ","て","と"], color:"#7FBF4B" },
+  { id:"na", label:"な", kana:["な","に","ぬ","ね","の"], color:"#2FB89A" },
+  { id:"ha", label:"は", kana:["は","ひ","ふ","へ","ほ"], color:"#4FA8E8" },
+  { id:"ma", label:"ま", kana:["ま","み","む","め","も"], color:"#6C7BE8" },
+  { id:"ya", label:"や", kana:["や","ゆ","よ"],           color:"#A96CE8" },
+  { id:"ra", label:"ら", kana:["ら","り","る","れ","ろ"], color:"#E86CB4" },
+  { id:"wa", label:"わ", kana:["わ","を","ん"],           color:"#B08968" },
+];
+const BASE = {"が":"か","ぎ":"き","ぐ":"く","げ":"け","ご":"こ","ざ":"さ","じ":"し","ず":"す","ぜ":"せ","ぞ":"そ",
+  "だ":"た","ぢ":"ち","づ":"つ","で":"て","ど":"と","ば":"は","び":"ひ","ぶ":"ふ","べ":"へ","ぼ":"ほ",
+  "ぱ":"は","ぴ":"ひ","ぷ":"ふ","ぺ":"へ","ぽ":"ほ"};
+const SMALL = {"ゃ":"や","ゅ":"ゆ","ょ":"よ","っ":"つ","ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お"};
+const PARTICLES = ["が","を","は","に","の","と","も"];
+const toBase = c => BASE[c] || SMALL[c] || c;
+const KANA_ROW = {};
+ROWS.forEach(r => r.kana.forEach(k => KANA_ROW[k] = r));
+const colorOf = c => (KANA_ROW[toBase(c)] || {}).color || "#B0A99F";
+function shade(hex){ const n=parseInt(hex.slice(1),16);
+  return "rgb(" + Math.max(0,(n>>16)-40) + "," + Math.max(0,((n>>8)&255)-40) + "," + Math.max(0,(n&255)-40) + ")"; }
+
+const WORDS = [["あり","🐜"],["あお","🔵"],["あか","🔴"],["いか","🦑"],["いぬ","🐕"],["うし","🐄"],["うま","🐎"],
+["うみ","🌊"],["えき","🚉"],["おに","👹"],["かき","🍊"],["かさ","☂️"],["かに","🦀"],["かめ","🐢"],["かお","😀"],
+["きのこ","🍄"],["くつ","👟"],["くま","🐻"],["くも","☁️"],["くるま","🚗"],["けむし","🐛"],["こま","🌀"],["ごりら","🦍"],
+["さかな","🐟"],["さくら","🌸"],["さる","🐒"],["しか","🦌"],["しお","🧂"],["すいか","🍉"],["すし","🍣"],["せみ","🦗"],
+["そら","🌤️"],["たいこ","🥁"],["たこ","🐙"],["たまご","🥚"],["つき","🌙"],["つくえ","🪑"],["てがみ","✉️"],["とけい","🕐"],
+["とり","🐦"],["なす","🍆"],["なべ","🍲"],["にく","🍖"],["にわとり","🐓"],["ねこ","🐈"],["ねずみ","🐭"],["のり","🍙"],
+["はな","🌷"],["はち","🐝"],["はし","🥢"],["はさみ","✂️"],["ばなな","🍌"],["ひこうき","✈️"],["ひまわり","🌻"],["ふね","⛵"],
+["ほし","⭐"],["ほん","📖"],["まくら","🛏️"],["まめ","🫘"],["みかん","🍊"],["みず","💧"],["みみ","👂"],["むし","🐛"],
+["めがね","👓"],["もも","🍑"],["やま","⛰️"],["ゆき","❄️"],["ゆめ","💤"],["よる","🌃"],["らくだ","🐫"],["りす","🐿️"],
+["りんご","🍎"],["れいぞうこ","🧊"],["ろうそく","🕯️"],["わに","🐊"],["いす","🪑"],["おかね","💰"],["かえる","🐸"],
+["きりん","🦒"],["くじら","🐳"],["こおり","🧊"],["たけ","🎋"],["ぱん","🍞"],["ぴあの","🎹"],["ぼうし","🧢"],["まど","🪟"],
+["ゆびわ","💍"],["れもん","🍋"],["ぞう","🐘"],["きく","🌼"],["いえ","🏠"]];
+
+const SENTENCES = [["くまがきた","🐻"],["ねこがねる","🐈"],["とりがとぶ","🐦"],["さかながおよぐ","🐟"],["ありがあるく","🐜"],
+["かにがはさむ","🦀"],["いぬがはしる","🐕"],["あかいくるま","🚗"],["おおきいき","🌳"],["ちいさいむし","🐛"],
+["ぱんをたべる","🍞"],["みずをのむ","💧"],["えをかく","🎨"],["てをあらう","🧼"],["ほんをよむ","📖"],
+["くつをはく","👟"],["ぼうしをかぶる","🧢"],["たまごをわる","🥚"],["おかしをたべる","🍪"],["でんしゃにのる","🚃"],
+["そらがあおい","🌤️"],["はながさく","🌸"],["ゆきがふる","❄️"],["くもがながれる","☁️"],["おやすみなさい","🌙"],
+["ありがとう","🤝"],["こんにちは","👋"],["ままだいすき","💗"],["ねこがなく","🐈"],["うみへいく","🌊"],
+["やまにのぼる","⛰️"],["かめがあるく","🐢"],["さるがきた","🐒"],["とりがなく","🐦"],["はなをみる","🌷"]];
+
+let state = { selected:["a","ka"], mode:"word" };
+
+function canBuild(text, allowed, opts){
+  for (const c of text){
+    if (c === "ー" || c === " ") continue;
+    if (opts.particles && PARTICLES.includes(c) && !allowed.has(c)) continue;
+    if (c in BASE && !opts.dakuten) return false;
+    if (c in SMALL && !opts.youon) return false;
+    if (!allowed.has(toBase(c))) return false;
+  }
+  return true;
+}
+
+const rowsEl = document.getElementById("rows");
+ROWS.forEach(r => {
+  const b = document.createElement("button");
+  b.className = "row"; b.dataset.id = r.id;
+  b.innerHTML = r.label + "<small>ぎょう</small>";
+  b.onclick = () => {
+    state.selected = state.selected.includes(r.id)
+      ? state.selected.filter(x => x !== r.id) : state.selected.concat(r.id);
+    render();
+  };
+  rowsEl.appendChild(b);
+});
+
+document.getElementById("allBtn").onclick = () => { state.selected = ROWS.map(r=>r.id); render(); };
+document.getElementById("noneBtn").onclick = () => { state.selected = []; render(); };
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => { state.mode = b.dataset.mode; render(); });
+["dakuten","youon","particles"].forEach(id => document.getElementById(id).onchange = render);
+
+function speak(text, el){
+  document.querySelectorAll(".card.say").forEach(c => c.classList.remove("say"));
+  el.classList.add("say");
+  setTimeout(() => el.classList.remove("say"), 1400);
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP"; u.rate = .75; u.pitch = 1.2;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch(e){}
+}
+
+function render(){
+  document.querySelectorAll(".row").forEach(b => {
+    const r = ROWS.find(x => x.id === b.dataset.id);
+    const on = state.selected.includes(r.id);
+    b.style.borderColor = on ? r.color : "";
+    b.style.background = on ? r.color : "#fff";
+    b.style.color = on ? "#fff" : "#C4B8AA";
+    b.style.boxShadow = on ? "0 4px 0 " + shade(r.color) : "0 3px 0 #EDE5D9";
+  });
+  document.querySelectorAll(".mode").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
+  document.getElementById("partWrap").hidden = state.mode !== "sentence";
+
+  const opts = {
+    dakuten: document.getElementById("dakuten").checked,
+    youon: document.getElementById("youon").checked,
+    particles: state.mode === "sentence" && document.getElementById("particles").checked,
+  };
+  const allowed = new Set();
+  ROWS.filter(r => state.selected.includes(r.id)).forEach(r => r.kana.forEach(k => allowed.add(k)));
+
+  const out = document.getElementById("out");
+  out.innerHTML = "";
+  if (allowed.size === 0){
+    out.innerHTML = '<div class="empty">うえの ぎょうを タップして えらんでね</div>'; return;
+  }
+  const src = state.mode === "word" ? WORDS : SENTENCES;
+  const items = src.filter(p => canBuild(p[0], allowed, opts));
+  if (!items.length){
+    out.innerHTML = '<div class="empty">この ぎょうだけでは まだ つくれないよ。<br>ほかの ぎょうも たしてみて</div>'; return;
+  }
+  const c = document.createElement("div"); c.className = "count"; c.textContent = items.length + "こ できたよ";
+  const g = document.createElement("div"); g.className = "grid";
+  items.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.className = "card"; b.style.animationDelay = Math.min(i,20)*0.03 + "s";
+    const kana = [...p[0]].map(ch =>
+      '<span style="background:' + colorOf(ch) + ';box-shadow:0 2px 0 ' + shade(colorOf(ch)) + '">' + ch + '</span>'
+    ).join("");
+    b.innerHTML = '<div class="emoji">' + p[1] + '</div><div class="kana">' + kana + '</div>';
+    b.onclick = () => speak(p[0], b);
+    g.appendChild(b);
+  });
+  out.appendChild(c); out.appendChild(g);
+}
+render();
+</script>
+</body>
+</html>
